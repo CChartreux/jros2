@@ -201,6 +201,8 @@ public class ROS2Node implements Closeable
       ROS2Names.checkNodeName(name);
       this.name = name;
       this.options = options == null ? ROS2NodeOptions.defaults() : new ROS2NodeOptions(options);
+      String[] arguments = this.options.getArguments();
+      ROS2ParameterOverrides parameterOverrides = new ROS2ParameterOverrides(arguments == null ? new String[0] : arguments);
       namespace = ROS2Names.checkNamespace(this.options.getNamespace());
       fullyQualifiedName = ROS2Names.fullyQualifiedNodeName(namespace, name);
 
@@ -233,7 +235,7 @@ public class ROS2Node implements Closeable
       internalSubscriptions = new ArrayList<>();
       internalServices = new ArrayList<>();
       internalClients = new ArrayList<>();
-      parameters = new ROS2NodeParameters(this);
+      parameters = new ROS2NodeParameters(this, parameterOverrides);
       endpointRecords = new ArrayList<>();
       extraTopicReferences = new ArrayList<>();
 

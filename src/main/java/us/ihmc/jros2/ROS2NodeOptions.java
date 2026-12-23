@@ -50,6 +50,7 @@ public final class ROS2NodeOptions
    private String[] staticPeers;
    private ROS2Context context;
    private Long shmSegmentSize;
+   private String[] arguments;
 
    /** @return a new options object with nothing set. */
    public static ROS2NodeOptions defaults()
@@ -74,6 +75,7 @@ public final class ROS2NodeOptions
       staticPeers = other.staticPeers == null ? null : other.staticPeers.clone();
       context = other.context;
       shmSegmentSize = other.shmSegmentSize;
+      arguments = other.arguments == null ? null : other.arguments.clone();
    }
 
    /**
@@ -198,6 +200,17 @@ public final class ROS2NodeOptions
       return this;
    }
 
+   /**
+    * Command line arguments of the program. Parameter values in them ({@code --ros-args -p name:=value}, as passed by a
+    * launch file) replace the default value in {@link ROS2Node#declareParameter(String, Object)}. Other arguments are
+    * ignored. Array parameters cannot be given this way.
+    */
+   public ROS2NodeOptions arguments(String... arguments)
+   {
+      this.arguments = arguments;
+      return this;
+   }
+
    public String getNamespace()
    {
       return namespace;
@@ -242,6 +255,12 @@ public final class ROS2NodeOptions
    public ROS2Context getContext()
    {
       return context;
+   }
+
+   /** @return the command line arguments, or null if not set */
+   public String[] getArguments()
+   {
+      return arguments;
    }
 
    /** @return the shared-memory segment size in bytes, or null if not set */

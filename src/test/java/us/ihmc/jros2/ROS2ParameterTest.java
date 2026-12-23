@@ -120,6 +120,31 @@ public class ROS2ParameterTest
 
    @Test
    @Timeout(30)
+   public void testParameterOverridesFromArguments()
+   {
+      ROS2NodeOptions options = ROS2NodeOptions.defaults().arguments("-p", "outside:=ignored", "--ros-args", "-p", "robot:=go2",
+            "--param", "speed:=1.5", "-p", "count:=3", "-p", "on:=true", "-p", "bad:=abc", "-p", "url:=a:=b",
+            "-p", "node:=all", "-p", "override_params:node:=mine", "-p", "other:robot:=wrong", "--", "-p", "after:=ignored");
+      try (ROS2Node node = new ROS2Node("override_params", options))
+      {
+         assertEquals("go2", node.declareParameter("robot", "as2").asString());
+         assertEquals("go2", node.getParameter("robot").asString());
+         assertEquals(1.5, node.declareParameter("speed", 1.0).asDouble());
+         assertEquals(3, node.declareParameter("count", 1).asInt());
+         assertTrue(node.declareParameter("on", false).asBoolean());
+         assertEquals("a:=b", node.declareParameter("url", "").asString());
+         assertEquals("mine", node.declareParameter("node", "").asString());
+         assertEquals("default", node.declareParameter("missing", "default").asString());
+         assertEquals("default", node.declareParameter("outside", "default").asString());
+         assertEquals("default", node.declareParameter("after", "default").asString());
+         assertThrows(IllegalArgumentException.class, () -> node.declareParameter("bad", 1));
+         assertFalse(node.hasParameter("bad"));
+      }
+      assertThrows(IllegalArgumentException.class, () -> new ROS2Node("override_params", ROS2NodeOptions.defaults().arguments("--ros-args", "-p")));
+   }
+
+   @Test
+   @Timeout(30)
    public void testLocalParametersCallbacksAndValidation()
    {
       try (ROS2Node node = new ROS2Node("local_params"))
