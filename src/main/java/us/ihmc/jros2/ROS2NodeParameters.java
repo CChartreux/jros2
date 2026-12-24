@@ -66,24 +66,24 @@ final class ROS2NodeParameters
 
    private final ROS2Node node;
    private final String fullyQualifiedNodeName;
-   private final ROS2ParameterOverrides overrides;
+   private final ROS2Arguments arguments;
    private final Map<String, Entry> parameters = new LinkedHashMap<>();
    private final List<ROS2ParameterCallback> callbacks = new CopyOnWriteArrayList<>();
    private final Object serviceInitLock = new Object();
    private volatile ROS2Publisher<ParameterEvent> eventPublisher;
    private boolean servicesStarted;
 
-   ROS2NodeParameters(ROS2Node node, ROS2ParameterOverrides overrides)
+   ROS2NodeParameters(ROS2Node node, ROS2Arguments arguments)
    {
       this.node = node;
-      this.overrides = overrides;
+      this.arguments = arguments;
       fullyQualifiedNodeName = node.getFullyQualifiedName();
    }
 
    ROS2Parameter declare(String name, Object defaultValue, ROS2ParameterDescriptor descriptor)
    {
       checkName(name);
-      ROS2Parameter parameter = overrides.apply(node.getName(), ROS2Parameter.of(name, defaultValue));
+      ROS2Parameter parameter = arguments.applyOverride(fullyQualifiedNodeName, ROS2Parameter.of(name, defaultValue));
       ROS2ParameterDescriptor effectiveDescriptor = descriptor == null ? ROS2ParameterDescriptor.DEFAULT : descriptor;
 
       synchronized (this)

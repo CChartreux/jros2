@@ -198,13 +198,14 @@ public class ROS2Node implements Closeable
     */
    public ROS2Node(String name, ROS2NodeOptions options)
    {
-      ROS2Names.checkNodeName(name);
-      this.name = name;
       this.options = options == null ? ROS2NodeOptions.defaults() : new ROS2NodeOptions(options);
       String[] arguments = this.options.getArguments();
-      ROS2ParameterOverrides parameterOverrides = new ROS2ParameterOverrides(arguments == null ? new String[0] : arguments);
-      namespace = ROS2Names.checkNamespace(this.options.getNamespace());
-      fullyQualifiedName = ROS2Names.fullyQualifiedNodeName(namespace, name);
+      ROS2Arguments rosArguments = new ROS2Arguments(arguments == null ? new String[0] : arguments);
+      ROS2Names.checkNodeName(name);
+      this.name = rosArguments.remapNodeName(name);
+      ROS2Names.checkNodeName(this.name);
+      namespace = ROS2Names.checkNamespace(rosArguments.remapNamespace(this.name, this.options.getNamespace()));
+      fullyQualifiedName = ROS2Names.fullyQualifiedNodeName(namespace, this.name);
 
       context = this.options.getContext();
       if (context != null)
@@ -221,7 +222,7 @@ public class ROS2Node implements Closeable
             throw new IllegalArgumentException("Invalid domain ID used when constructing a ROS2Node (" + domainId + "); it must be in [0, 232]");
          }
          this.domainId = domainId;
-         participant = ROS2Participant.create(name, domainId, this.options, getClass());
+         participant = ROS2Participant.create(this.name, domainId, this.options, getClass());
       }
       fastddsParticipant = participant.getFastddsParticipant();
 
@@ -235,7 +236,7 @@ public class ROS2Node implements Closeable
       internalSubscriptions = new ArrayList<>();
       internalServices = new ArrayList<>();
       internalClients = new ArrayList<>();
-      parameters = new ROS2NodeParameters(this, parameterOverrides);
+      parameters = new ROS2NodeParameters(this, rosArguments);
       endpointRecords = new ArrayList<>();
       extraTopicReferences = new ArrayList<>();
 
@@ -243,7 +244,7 @@ public class ROS2Node implements Closeable
       closed = false;
 
       // Nodes of a context are closed by the context's shutdown hook
-      shutdownHook = context == null ? new Thread(this::close, "ROS2NodeShutdownHook-" + name) : null;
+      shutdownHook = context == null ? new Thread(this::close, "ROS2NodeShutdownHook-" + this.name) : null;
       boolean hookRegistered = false;
       // Registered before the node becomes reachable through its context, which may close it right away
       activeNodes.add(this);

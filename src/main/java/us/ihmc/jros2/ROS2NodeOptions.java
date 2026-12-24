@@ -201,9 +201,15 @@ public final class ROS2NodeOptions
    }
 
    /**
-    * Command line arguments of the program. Parameter values in them ({@code --ros-args -p name:=value}, as passed by a
-    * launch file) replace the default value in {@link ROS2Node#declareParameter(String, Object)}. Other arguments are
-    * ignored. Array parameters cannot be given this way.
+    * Command line arguments of the program, as given to {@code main} (in Kotlin: {@code arguments(*args)}). The ROS
+    * arguments that {@code ros2 run} and launch files pass after {@code --ros-args} are applied to the node:
+    * <ul>
+    *    <li>{@code -p name:=value} and {@code --params-file file.yaml} replace the default value in
+    *    {@link ROS2Node#declareParameter(String, Object)}</li>
+    *    <li>{@code -r __node:=name} and {@code -r __ns:=/namespace} replace the node name and namespace</li>
+    * </ul>
+    * Topic and service remap rules are not supported and logged as a warning. Other arguments are ignored. Creating the
+    * node throws an {@link IllegalArgumentException} if an argument is malformed or a parameter file cannot be read.
     */
    public ROS2NodeOptions arguments(String... arguments)
    {

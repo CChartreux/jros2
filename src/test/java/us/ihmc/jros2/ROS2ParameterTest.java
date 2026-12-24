@@ -17,6 +17,7 @@ package us.ihmc.jros2;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
 import rcl_interfaces.DescribeParameters;
 import rcl_interfaces.DescribeParameters_Request;
 import rcl_interfaces.DescribeParameters_Response;
@@ -38,6 +39,9 @@ import rcl_interfaces.SetParametersAtomically_Response;
 import rcl_interfaces.SetParameters_Request;
 import rcl_interfaces.SetParameters_Response;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -141,6 +145,70 @@ public class ROS2ParameterTest
          assertFalse(node.hasParameter("bad"));
       }
       assertThrows(IllegalArgumentException.class, () -> new ROS2Node("override_params", ROS2NodeOptions.defaults().arguments("--ros-args", "-p")));
+   }
+
+   @Test
+   @Timeout(30)
+   public void testParameterFileAndRemapsFromArguments(@TempDir Path directory) throws IOException
+   {
+      Path file = directory.resolve("params.yaml");
+      Files.writeString(file, """
+            # Comment
+            /**:
+              ros__parameters:
+                robot: go2
+                speed: 2
+                overridden: 1
+                quoted: '123'
+                gains: [1, 2.5]
+                names:
+                - a
+                - "b"
+                empty: []
+                limits:
+                  max: 7
+            /robot:
+              talker:
+                ros__parameters: {scoped: true}
+            /robot/*:
+              ros__parameters: {wildcard: 1}
+            talker:
+              ros__parameters: {robot: root_namespace_only}
+            """);
+      ROS2NodeOptions options = ROS2NodeOptions.defaults().namespace("/original").arguments("--ros-args", "-r", "__node:=talker",
+            "-r", "__ns:=/robot", "-r", "chatter:=ignored", "--params-file", file.toString(), "-p", "overridden:=2", "-p", "list:=[1, 2]",
+            "-p", "/robot/talker:mine:=yes");
+      try (ROS2Node node = new ROS2Node("original", options))
+      {
+         assertEquals("/robot/talker", node.getFullyQualifiedName());
+         assertEquals("go2", node.declareParameter("robot", "").asString());
+         assertEquals(2.0, node.declareParameter("speed", 1.0).asDouble());
+         assertEquals(2, node.declareParameter("overridden", 0).asInt());
+         assertEquals("123", node.declareParameter("quoted", null).asString());
+         assertArrayEquals(new double[] {1.0, 2.5}, node.declareParameter("gains", new double[0]).asDoubleArray());
+         assertArrayEquals(new String[] {"a", "b"}, node.declareParameter("names", new String[0]).asStringArray());
+         assertEquals(0, node.declareParameter("empty", new long[] {1}).asLongArray().length);
+         assertEquals(7, node.declareParameter("limits.max", null).asInt());
+         assertTrue(node.declareParameter("scoped", false).asBoolean());
+         assertEquals(1, node.declareParameter("wildcard", 0).asInt());
+         assertArrayEquals(new long[] {1, 2}, node.declareParameter("list", null).asLongArray());
+         assertTrue(node.declareParameter("mine", false).asBoolean());
+      }
+
+      assertInvalidArguments("--params-file", directory.resolve("missing.yaml").toString());
+      assertInvalidArguments("--params-file", Files.writeString(directory.resolve("list.yaml"), "- 1").toString());
+      assertInvalidArguments("--params-file", Files.writeString(directory.resolve("nested.yaml"), "n: {ros__parameters: {a: [[1]]}}").toString());
+      assertInvalidArguments("--params-file", Files.writeString(directory.resolve("syntax.yaml"), "n: {").toString());
+      assertInvalidArguments("-r", "__node:=not valid");
+      assertInvalidArguments("-r");
+   }
+
+   private static void assertInvalidArguments(String... rosArguments)
+   {
+      String[] arguments = new String[rosArguments.length + 1];
+      arguments[0] = "--ros-args";
+      System.arraycopy(rosArguments, 0, arguments, 1, rosArguments.length);
+      assertThrows(IllegalArgumentException.class, () -> new ROS2Node("invalid_arguments", ROS2NodeOptions.defaults().arguments(arguments)));
    }
 
    @Test

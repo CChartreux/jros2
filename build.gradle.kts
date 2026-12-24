@@ -70,6 +70,7 @@ sourceSets {
 }
 
 mainDependencies {
+   api("org.snakeyaml:snakeyaml-engine:2.10") // ROS 2 parameter files. Also in android/build.gradle.kts
 }
 
 parserDependencies {

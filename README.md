@@ -192,6 +192,19 @@ On macOS, a process that needs about 250 participants or more must share them: m
 (`kern.num_taskthreads`) and each participant has about 8. Beyond that, creating a thread fails with a C++ exception that
 nothing catches, and the JVM aborts.
 
+### ROS arguments and launch files
+
+Pass the arguments of `main` to the node to use what `ros2 run` and launch files give after `--ros-args`. In Kotlin:
+```kotlin
+fun main(args: Array<String>) {
+    val node = ROS2Node("talker", ROS2NodeOptions.defaults().arguments(*args))
+    val speed = node.declareParameter("speed", 1.0).asDouble() // 1.0 unless given on the command line
+}
+```
+In Java, use `.arguments(args)`. Supported are parameters (`-p speed:=2.5`, `--params-file params.yaml`), the node name
+(`-r __node:=my_talker`) and the namespace (`-r __ns:=/robot`). Topic and service remap rules are not supported: they are
+ignored with a warning.
+
 ### Quality of service
 
 `ROS2QoSProfile.DEFAULT`, and every `new ROS2QoSProfile()`, is RELIABLE, VOLATILE, KEEP_LAST(10), like rclcpp's
