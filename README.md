@@ -192,6 +192,10 @@ On macOS, a process that needs about 250 participants or more must share them: m
 (`kern.num_taskthreads`) and each participant has about 8. Beyond that, creating a thread fails with a C++ exception that
 nothing catches, and the JVM aborts.
 
+### Launch files in Kotlin
+
+Launch files can be written in Kotlin, with the names of the Python launch files: see [launch-kotlin](launch-kotlin).
+
 ### Quality of service
 
 `ROS2QoSProfile.DEFAULT`, and every `new ROS2QoSProfile()`, is RELIABLE, VOLATILE, KEEP_LAST(10), like rclcpp's
