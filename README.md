@@ -205,6 +205,11 @@ In Java, use `.arguments(args)`. Supported are parameters (`-p speed:=2.5`, `--p
 (`-r __node:=my_talker`) and the namespace (`-r __ns:=/robot`). Topic and service remap rules are not supported: they are
 ignored with a warning.
 
+### Launch files in Kotlin
+
+Launch files can be written in Kotlin, with the names of the Python launch files: see [launch-kotlin](launch-kotlin).
+
+
 ### Quality of service
 
 `ROS2QoSProfile.DEFAULT`, and every `new ROS2QoSProfile()`, is RELIABLE, VOLATILE, KEEP_LAST(10), like rclcpp's
